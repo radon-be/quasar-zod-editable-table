@@ -82,3 +82,28 @@ test('empty table uses per-table no-data label', async () => {
   const html = await render({ data: [], i18n: { noData: 'Nothing here' } })
   assert.match(html, /Nothing here/)
 })
+
+test('hidePagination hides page controls but keeps the no-data message', async () => {
+  const empty = await render({ data: [], hidePagination: true, i18n: { noData: 'Nothing here' } })
+  assert.match(empty, /Nothing here/)
+  assert.match(empty, /q-table__bottom/)
+  assert.doesNotMatch(empty, /Rows per page/)
+  assert.doesNotMatch(empty, /0-0/)
+
+  const withRows = await render({ hidePagination: true })
+  assert.doesNotMatch(withRows, /Rows per page/)
+  assert.doesNotMatch(withRows, /q-table__bottom/)
+
+  const withAdd = await render({ hidePagination: true, editable: true, actions: ['add'], addRow: () => {} })
+  assert.match(withAdd, /q-table__bottom/)
+  assert.doesNotMatch(withAdd, /Rows per page/)
+
+  const defaults = await render()
+  assert.match(defaults, /Rows per page/)
+})
+
+test('empty table uses the i18n pagination separator', async () => {
+  const html = await render({ data: [], i18n: { paginationSeparator: 'of' } })
+  assert.match(html, /0-0 of 0/)
+  assert.doesNotMatch(html, /0-0 van/)
+})

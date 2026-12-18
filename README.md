@@ -57,6 +57,18 @@ The compiled JavaScript can also be imported in Node without a `.vue` loader. Th
 - **Delete Confirmation**: Confirmation dialog before deleting rows (requires Quasar Dialog plugin)
 - In Edit mode: `Enter` key = save ; `Esc` key = cancel
 - `string` props can be edited with a dropdown box by adding an `extraColumnOptions` option
+- **Expandable rows**: show a detail panel under a row with the `expand` slot and `toggleExpand` (see [Expandable Rows](#expandable-rows))
+- **Pagination control**: `hide-pagination` hides the page controls but keeps the footer and the no-data message
+
+### Version 0.4.0
+
+- New `hide-pagination` prop: hides the rows-per-page select, row range and previous/next buttons, but
+  keeps the bottom row, so an empty table still shows its no-data message (QTable's `hide-bottom` hides
+  both). When the bottom row would be empty and the table has rows, the row is dropped. Combine it with
+  `rowsPerPage: 0` in `v-model:pagination` to show all rows.
+- The row range of an empty table now uses the `paginationSeparator` label instead of a hard-coded `van`.
+
+No breaking changes; the defaults are unchanged.
 
 ### Version 0.3.1
 
@@ -184,6 +196,13 @@ const pagination = ref({
 ```
 
 If you do not bind it, the component defaults to `{ page: 1, rowsPerPage: 5, sortBy: null, descending: false }`.
+
+To show every row without page controls, set `rowsPerPage: 0` and add `hide-pagination`. Unlike
+`hide-bottom`, this keeps the no-data message of an empty table:
+
+```vue
+<ZodTable :row-model="schema" :data="rows" :pagination="{ page: 1, rowsPerPage: 0 }" hide-pagination />
+```
 
 #### Server-side Pagination
 
@@ -433,7 +452,8 @@ In the combined example, `show-columns` defines the base set (`id`, `name`, `ema
 | `show-editable-toggle`    | `Boolean`            | Shows or hides the editable toggle in the table footer (default: `false`).                                                                                                                                                                                                                                                                                                    |
 | `extraColumnOptions`      | `Object`             | Per-column settings including optional `colEditType`, `sortable`, `options`, `optionLabel`, `optionValue`, `clearable`, `noVerticalPadding`, and `noHorizontalPadding`. |
 | `actions`                 | `Array`              | Enables built-in action buttons: `['add', 'clone', 'delete', 'goto']`.                                                                                                                                                                                                                                                                                                        |
-| `hide-bottom`             | `Boolean`            | Hides QTable's bottom area, including its empty-data message (default: `false`). |
+| `hide-bottom`             | `Boolean`            | Hides QTable's bottom area, including its empty-data message (default: `false`). To hide only the page controls, use `hide-pagination`. |
+| `hide-pagination`         | `Boolean`            | Hides the rows-per-page select, row range and previous/next buttons, and keeps the bottom row and the no-data message (default: `false`). |
 | `row-action-size`         | `String`             | Quasar button size for goto, clone, and delete actions (default: `sm`). |
 | `row-action-dense`        | `Boolean`            | Dense goto, clone, and delete buttons (default: `true`). |
 | `goto-row`                | `Array \| Function`  | Either an array of goto actions with `key` and optional `icon`, `label`, `href`, `target`, `rel`, `visible`, `disabled`, and `color`, or a single handler function. Handler signature: `(event, row) => void \| Promise<void>`.                                                                                                                                               |

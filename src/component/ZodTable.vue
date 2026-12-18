@@ -8,7 +8,7 @@
     @update:pagination="onPaginationUpdate"
     @request="onTableRequest"
     v-bind="$attrs"
-    :hide-bottom="props.hideBottom"
+    :hide-bottom="hideBottomRow"
     :hide-pagination="false"
     :no-data-label="i18n.noData"
     :no-results-label="i18n.noResults"
@@ -336,16 +336,18 @@
             >
               <template v-slot:selected> {{ visibleTogglesCount }} / {{ togglableColumnKeys.length }} </template>
             </q-select>
-            <span class="q-mr-sm q-ml-md">{{ i18n.rowsPerPageLabel }}</span>
-            <q-select
-              :model-value="pagination.rowsPerPage"
-              :options="props.rowsPerPageOptions"
-              v-bind="visualProps('rowsPerPage')"
-              @update:model-value="onRowsPerPageChange"
-              options-dense
-              dense
-            />
-            <span class="q-ml-md">0-0 van {{ totalRows }}</span>
+            <template v-if="!props.hidePagination">
+              <span class="q-mr-sm q-ml-md">{{ i18n.rowsPerPageLabel }}</span>
+              <q-select
+                :model-value="pagination.rowsPerPage"
+                :options="props.rowsPerPageOptions"
+                v-bind="visualProps('rowsPerPage')"
+                @update:model-value="onRowsPerPageChange"
+                options-dense
+                dense
+              />
+              <span class="q-ml-md">0-0 {{ i18n.paginationSeparator }} {{ totalRows }}</span>
+            </template>
           </div>
         </div>
       </div>
@@ -382,24 +384,26 @@
           >
             <template v-slot:selected> {{ visibleTogglesCount }} / {{ togglableColumnKeys.length }} </template>
           </q-select>
-          <span class="q-mr-sm q-ml-md">{{ i18n.rowsPerPageLabel }}</span>
-          <q-select
-            :model-value="scope.pagination.rowsPerPage"
-            :options="props.rowsPerPageOptions"
-            v-bind="visualProps('rowsPerPage')"
-            @update:model-value="onRowsPerPageChange"
-            options-dense
-            dense
-          />
-          <span class="q-ml-md">
-            {{ getPaginationRange(scope.pagination.page, scope.pagination.rowsPerPage).firstRow }}-{{
-              getPaginationRange(scope.pagination.page, scope.pagination.rowsPerPage).lastRow
-            }}
-            {{ i18n.paginationSeparator }} {{ totalRows }}
-          </span>
-          <template v-if="scope.pagesNumber > 1">
-            <q-btn icon="chevron_left" flat dense :disable="scope.isFirstPage" @click="scope.prevPage" />
-            <q-btn icon="chevron_right" flat dense :disable="scope.isLastPage" @click="scope.nextPage" />
+          <template v-if="!props.hidePagination">
+            <span class="q-mr-sm q-ml-md">{{ i18n.rowsPerPageLabel }}</span>
+            <q-select
+              :model-value="scope.pagination.rowsPerPage"
+              :options="props.rowsPerPageOptions"
+              v-bind="visualProps('rowsPerPage')"
+              @update:model-value="onRowsPerPageChange"
+              options-dense
+              dense
+            />
+            <span class="q-ml-md">
+              {{ getPaginationRange(scope.pagination.page, scope.pagination.rowsPerPage).firstRow }}-{{
+                getPaginationRange(scope.pagination.page, scope.pagination.rowsPerPage).lastRow
+              }}
+              {{ i18n.paginationSeparator }} {{ totalRows }}
+            </span>
+            <template v-if="scope.pagesNumber > 1">
+              <q-btn icon="chevron_left" flat dense :disable="scope.isFirstPage" @click="scope.prevPage" />
+              <q-btn icon="chevron_right" flat dense :disable="scope.isLastPage" @click="scope.nextPage" />
+            </template>
           </template>
         </div>
       </div>
@@ -525,6 +529,11 @@ const props = withDefaults(
     actions?: Action[]
     i18n?: Partial<I18nLabels>
     hideBottom?: boolean
+    /**
+     * Hide the page controls (rows-per-page select, row range, previous/next) but keep the bottom row,
+     * so the no-data message, add button, editable toggle and column picker still show.
+     */
+    hidePagination?: boolean
     rowActionSize?: string
     rowActionDense?: boolean
   }>(),
@@ -621,6 +630,16 @@ const canAdd = computed(() => props.actions?.includes('add') && props.addRow)
 const canClone = computed(() => props.actions?.includes('clone') && normalizedCloneRow.value?.handler)
 const canDelete = computed(() => props.actions?.includes('delete') && normalizedDeleteRow.value?.handler)
 const canGoto = computed(() => props.actions?.includes('goto') && props.gotoRow)
+
+// With the page controls hidden and nothing else to show in the bottom row, drop the empty row. Only when
+// there are rows: QTable's hide-bottom also hides the no-data message.
+const hasBottomControls = computed(
+  () =>
+    !!props.showEditableToggle || !!(canAdd.value && editable.value) || typeof props.togglableColumns !== 'undefined',
+)
+const hideBottomRow = computed(
+  () => !!props.hideBottom || (!!props.hidePagination && !hasBottomControls.value && (props.data?.length ?? 0) > 0),
+)
 
 const getPaginationRange = (page: number, rowsPerPage: number) => {
   const firstRow = (page - 1) * rowsPerPage + 1
